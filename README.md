@@ -7,7 +7,7 @@
 ![Safari](https://img.shields.io/badge/Safari-15.4%2B-1c1c1e?style=flat-square&logo=safari&logoColor=9aa5ff)
 ![Manifest](https://img.shields.io/badge/manifest-v3-1c1c1e?style=flat-square)
 ![Network](https://img.shields.io/badge/network_requests-0-1c1c1e?style=flat-square)
-![Tests](https://img.shields.io/badge/WebKit_tests-261_passing-1c1c1e?style=flat-square)
+![Tests](https://img.shields.io/badge/WebKit_tests-265_passing-1c1c1e?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1c1c1e?style=flat-square)
 
 <img src="docs/before-after.png" alt="A light article page on the left and the same page darkened by Dusk on the right, with the sunset photo keeping its colors" width="860">
@@ -122,7 +122,7 @@ Without `TEAM`, the script opens the project in Xcode instead: pick your team un
 Each of these has a test that documents it.
 
 - **Very saturated colours come back duller.** Pure red returns as about (172, 63, 63). Any filter that keeps page hues right has this limit.
-- **The first visit to a dark web app** can show it inverted briefly: Dusk checks again 0.3, 0.8 and 1.6 s after the page appears. Later visits start dark.
+- **The first visit to a dark web app** can show it inverted briefly: Dusk checks again 0.3, 0.8 and 1.6 s after the page appears, and apps that stay empty until after load (Discord) are checked until they paint. Later visits start dark.
 - **Emoji inside a sentence** stay inverted: reaching them would mean rewriting the page's text. Emoji on their own (reactions, pickers, emoji images) keep their colours.
 - **Photo backgrounds that fill the window, repeat, or sit fixed behind the page stay inverted**, so the page text on top of them stays readable. Hero banners and photos in `<img>` keep their real colours.
 - **Closed shadow roots** cannot be reached by any extension. Frames are not darkened from inside.

@@ -194,6 +194,8 @@
   }
 
   // A site that is already dark should be left alone, or Dusk would turn it light.
+  // null: nothing is painted yet (a web app whose page is empty until its
+  // script renders), so there is nothing to judge.
   function pageIsAlreadyDark() {
     rootLum = undefined;
     const meta = document.querySelector('meta[name="color-scheme"]');
@@ -208,17 +210,19 @@
     // leaves them light.
     const w = innerWidth, h = innerHeight;
     if (w > 0 && h > 0) {
-      let dark = 0, total = 0;
+      let dark = 0, total = 0, painted = 0;
       const canvas = canvasLum();
       for (const fx of [0.03, 0.2, 0.5, 0.8, 0.97]) {
         for (const fy of [0.2, 0.5, 0.8]) {
           const el = document.elementFromPoint(w * fx, h * fy);
           let lum = el ? backgroundAt(el) : null;
           if (lum === null) lum = canvas; // nothing painted: the canvas shows
+          else painted++;
           total++;
           if (lum < 0.4) dark++;
         }
       }
+      if (painted === 0 && canvas >= 0.4) return null;
       if (dark * 3 >= total * 2) return true;
       if ((total - dark) * 3 >= total * 2) return false;
     }
@@ -672,6 +676,11 @@
   // and the result is remembered for the next visit.
   const EARLY_CHECKS = [300, 800, 1600]; // ms after DOMContentLoaded
   let earlyTimers = [];
+  // A page that is still empty at load (Discord renders everything from its
+  // script after load) gives no verdict then: it is looked at again, and the
+  // first check that finds something painted decides and is remembered.
+  const LATE_CHECKS = [150, 500, 1000, 2500, 5000]; // ms after the empty load check
+  let lateTimers = null;
 
   function remember(dark) {
     if (dark === rememberedDark) return;
@@ -687,8 +696,11 @@
     if (!needsDarkCheck()) return; // measured later, if the site is set back to Auto
     const final = document.readyState === "complete";
     const dark = pageIsAlreadyDark();
-    darkStale = false; // the early checks are scheduled by their own timers
-    if (final) {
+    darkStale = false; // the early and late checks are scheduled by their own timers
+    if (dark === null) {
+      if (final) scheduleLateChecks();
+    } else if (final) {
+      cancelLateChecks();
       siteIsDark = dark;
       remember(dark);
     } else if (dark) {
@@ -708,6 +720,19 @@
     earlyTimers = EARLY_CHECKS.map((ms) => setTimeout(() => {
       if (document.readyState !== "complete" && !siteIsDark && needsDarkCheck()) scheduleDarkCheck();
     }, ms));
+  }
+
+  function scheduleLateChecks() {
+    if (lateTimers) return; // already looking
+    lateTimers = LATE_CHECKS.map((ms) => setTimeout(() => {
+      if (needsDarkCheck()) scheduleDarkCheck();
+    }, ms));
+  }
+
+  function cancelLateChecks() {
+    if (!lateTimers) return;
+    for (const t of lateTimers) clearTimeout(t);
+    lateTimers = [];  // spent: a page that once painted is judged at load only
   }
 
   let lastRoot = document.documentElement;

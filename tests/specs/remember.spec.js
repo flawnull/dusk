@@ -101,3 +101,44 @@ test("site set to Always ignores the memory", async ({ page }) => {
   expect(await duskState(page)).toBe("forced");
   expect((await styleInfo(page)).count).toBe(1);
 });
+
+// Empty until after load, the way Discord renders its whole app from script
+// once the page has loaded. Nothing is painted when load fires.
+const EMPTY_AT_LOAD = (ms, bg = "#111") => `<!doctype html><style>body{margin:0}.on{min-height:100vh;background:${bg};color:#eee}</style>
+<div id="app"></div>
+<script>addEventListener("load", () => setTimeout(() => { document.body.className = "on"; document.getElementById("app").textContent = "app"; }, ${ms}))</script>`;
+
+test.describe("web apps that render after load", () => {
+  test("a dark app that paints after load is still found dark", async ({ page }) => {
+    await openPage(page, { html: EMPTY_AT_LOAD(400) });
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-dusk"), null, { timeout: 4000 });
+    expect(await duskState(page)).toBe("already-dark");
+  });
+
+  test("a dark app found after load is remembered for the next visit", async ({ page }) => {
+    await openPage(page, { html: EMPTY_AT_LOAD(400) });
+    await page.waitForFunction((k) => window.__duskStore[k] === 1, KEY_LIGHT_MAC, { timeout: 4000 });
+  });
+
+  test("a remembered dark app is not inverted while it is still empty at load", async ({ page }) => {
+    await recordFilteredFrames(page);
+    await openPage(page, { html: EMPTY_AT_LOAD(400), settings: { [KEY_LIGHT_MAC]: 1 } });
+    await page.waitForTimeout(1200);
+    expect(await duskState(page)).toBe("already-dark");
+    expect(await page.evaluate(() => window.__filtered)).toBe(0);
+    expect((await page.evaluate(() => window.__duskStore))[KEY_LIGHT_MAC]).toBe(1);
+  });
+
+  test("a light app that paints after load stays darkened by Dusk and writes nothing", async ({ page }) => {
+    await openPage(page, { html: EMPTY_AT_LOAD(400, "#fff") });
+    await page.waitForTimeout(1500);
+    expect(await duskState(page)).toBe("active");
+    expect(await page.evaluate(() => window.__duskWrites)).toEqual([]);
+  });
+
+  test("a page that painted at load is not judged again when it turns dark later (a video lightbox)", async ({ page }) => {
+    await openPage(page, { html: LIGHT + `<script>addEventListener("load", () => setTimeout(() => { document.body.style.background = "#000"; }, 400))</script>` });
+    await page.waitForTimeout(1500);
+    expect(await duskState(page)).toBe("active");
+  });
+});

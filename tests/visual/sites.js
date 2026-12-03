@@ -37,4 +37,5 @@ module.exports = [
   { name: "instagram-systemdark", url: "https://www.instagram.com/apple/", dark: true, scheme: "dark" },
   { name: "youtube-systemdark", url: "https://www.youtube.com/", dark: true, scheme: "dark" },
   { name: "mdn-systemdark", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/filter", dark: true, scheme: "dark" },
+  { name: "discord-login", url: "https://discord.com/login", dark: true },
 ];
